@@ -1,0 +1,130 @@
+import { useEffect, useState, useCallback } from 'react'
+import { supabase, faltaConfig, ensureRecurring, monthKey, desdeISO } from './lib/supabase'
+import Login from './components/Login'
+import Home from './components/Home'
+import Stats from './components/Stats'
+import Settings from './components/Settings'
+import AddSheet from './components/AddSheet'
+
+export default function App() {
+  const [session, setSession] = useState(undefined) // undefined = cargando
+  const [data, setData] = useState(null) // { categories, transactions, recurring, profile }
+  const [tab, setTab] = useState('home')
+  const [mes, setMes] = useState(monthKey())
+  const [sheet, setSheet] = useState(null) // null | 'nuevo' | movimiento a editar
+  const [toast, setToast] = useState(null) // { msg, tone }
+
+  // ---- sesión ----
+  useEffect(() => {
+    if (faltaConfig) return
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    return () => sub.subscription.unsubscribe()
+  }, [])
+
+  // ---- datos del usuario ----
+  const refresh = useCallback(async () => {
+    if (!session) return
+    const uid = session.user.id
+    const [cats, txs, recs, prof] = await Promise.all([
+      supabase.from('categories').select('*').eq('archived', false).order('position'),
+      supabase.from('transactions').select('*').gte('date', desdeISO()).order('date', { ascending: false }),
+      supabase.from('recurring').select('*').order('created_at'),
+      supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
+    ])
+    const d = {
+      categories: cats.data ?? [],
+      transactions: txs.data ?? [],
+      recurring: recs.data ?? [],
+      profile: prof.data ?? null,
+    }
+    setData(d)
+
+    // registra nómina y demás recurrentes si toca
+    const changed = await ensureRecurring(uid, d.recurring, d.transactions)
+    if (changed) {
+      const again = await supabase.from('transactions').select('*')
+        .gte('date', desdeISO()).order('date', { ascending: false })
+      setData((prev) => ({ ...prev, transactions: again.data ?? [] }))
+    }
+  }, [session])
+
+  useEffect(() => { refresh() }, [refresh])
+
+  const showToast = (msg, tone = 'ok') => {
+    setToast({ msg, tone })
+    setTimeout(() => setToast(null), tone === 'error' ? 3200 : 1800)
+  }
+
+  // ---- estados previos a la app ----
+  if (faltaConfig) return <FaltanClaves />
+  if (session === undefined) return <div className="spin" />
+  if (!session) return <Login />
+  if (!data) return <div className="spin" />
+
+  return (
+    <div className="app">
+      <div className="page">
+        {tab === 'home' && (
+          <Home data={data} mes={mes} setMes={setMes} onEdit={(tx) => setSheet(tx)} />
+        )}
+        {tab === 'stats' && <Stats data={data} />}
+        {tab === 'settings' && (
+          <Settings session={session} data={data} refresh={refresh} showToast={showToast} />
+        )}
+      </div>
+
+      {tab === 'home' && (
+        <button className="fab" onClick={() => setSheet('nuevo')} aria-label="Añadir movimiento">+</button>
+      )}
+
+      <nav className="tabbar">
+        {[
+          ['home', 'Inicio', '🏦'],
+          ['stats', 'Estadísticas', '📊'],
+          ['settings', 'Ajustes', '⚙️'],
+        ].map(([id, label, ico]) => (
+          <button key={id} className={`tab ${tab === id ? '' : 'off'}`} onClick={() => setTab(id)}>
+            <span className="ico">{ico}</span>
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {sheet && (
+        <AddSheet
+          userId={session.user.id}
+          categories={data.categories}
+          tx={sheet === 'nuevo' ? null : sheet}
+          mes={mes}
+          onClose={() => setSheet(null)}
+          onSaved={(msg) => { refresh(); showToast(msg) }}
+          onError={(msg) => showToast(msg, 'error')}
+        />
+      )}
+      {toast && <div className={`toast ${toast.tone}`}>{toast.msg}</div>}
+    </div>
+  )
+}
+
+function FaltanClaves() {
+  return (
+    <div className="center-page">
+      <div className="logo">Cuaderno <span className="mono">€</span></div>
+      <div className="card" style={{ padding: 16 }}>
+        <div className="eyebrow" style={{ marginBottom: 10 }}>Falta configurar Supabase</div>
+        <p style={{ fontSize: 13.5, color: 'var(--sub)', lineHeight: 1.6 }}>
+          No encuentro las claves. Copia <span className="mono">.env.example</span> a{' '}
+          <span className="mono">.env</span>, pega la URL y la anon key de tu proyecto
+          (Supabase → Project Settings → API) y reinicia el servidor.
+        </p>
+        <div className="dashes" />
+        <p style={{ fontSize: 12, color: 'var(--sub)', lineHeight: 1.6 }}>
+          Si esto sale en Vercel, añade <span className="mono">VITE_SUPABASE_URL</span> y{' '}
+          <span className="mono">VITE_SUPABASE_ANON_KEY</span> en Settings → Environment
+          Variables y vuelve a desplegar.
+        </p>
+      </div>
+    </div>
+  )
+}
