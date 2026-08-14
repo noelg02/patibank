@@ -41,6 +41,13 @@ export default function Home({ data, mes, setMes, onEdit }) {
   const cerrado = mes < mesActual
   const real = ingresos - gastado
 
+  // El número grande: rojo si acabas en negativo, ámbar si te has pasado en
+  // alguna categoría pero aún sales a flote, verde si todo va bien.
+  const cifra = cerrado ? real : estimado
+  const colorCifra = cifra < 0
+    ? 'var(--red)'
+    : (!cerrado && sobrecoste > 0) ? 'var(--amber)' : 'var(--green)'
+
   const fmtDia = (iso) => {
     const d = new Date(iso + 'T00:00:00')
     const hoy = new Date(); hoy.setHours(0, 0, 0, 0)
@@ -71,10 +78,14 @@ export default function Home({ data, mes, setMes, onEdit }) {
           {cerrado ? 'Cuentas cerradas' : 'Cuentas del mes'}
         </div>
         <div className="ledger-row"><span>Ingresos</span><span>{eur(ingresos)}</span></div>
-        <div className="ledger-row"><span>Gastado</span><span>−{eur(gastado)}</span></div>
+        <div className="ledger-row">
+          <span>Gastado</span><span>{gastado > 0 && '−'}{eur(gastado)}</span>
+        </div>
         {!cerrado && (
           <>
-            <div className="ledger-row"><span>Presupuesto total</span><span>−{eur(presupuesto)}</span></div>
+            <div className="ledger-row">
+              <span>Presupuesto total</span><span>{presupuesto > 0 && '−'}{eur(presupuesto)}</span>
+            </div>
             <div className="ledger-row" style={{ color: 'var(--ink)', fontWeight: 600 }}>
               <span>Ahorro previsto</span><span>{eur(previsto)}</span>
             </div>
@@ -85,13 +96,8 @@ export default function Home({ data, mes, setMes, onEdit }) {
           <span style={{ fontSize: 12.5, color: 'var(--sub)' }}>
             {cerrado ? 'Ahorro real' : 'Ahorro estimado'}
           </span>
-          <span className="mono" style={{
-            fontSize: 29, fontWeight: 700,
-            color: cerrado
-              ? (real >= 0 ? 'var(--green)' : 'var(--red)')
-              : (sobrecoste > 0 ? 'var(--amber)' : 'var(--green)'),
-          }}>
-            {eur(cerrado ? real : estimado)}
+          <span className="mono" style={{ fontSize: 29, fontWeight: 700, color: colorCifra }}>
+            {eur(cifra)}
           </span>
         </div>
         {!cerrado && sobrecoste > 0 && (

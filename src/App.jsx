@@ -22,10 +22,20 @@ export default function App() {
     return () => sub.subscription.unsubscribe()
   }, [])
 
+  const uid = session?.user?.id ?? null
+
+  // Al cambiar de cuenta hay que soltar los datos de la anterior: si no, la
+  // app los pinta un instante antes de que llegue la recarga.
+  useEffect(() => {
+    setData(null)
+    setSheet(null)
+    setTab('home')
+    setMes(monthKey())
+  }, [uid])
+
   // ---- datos del usuario ----
   const refresh = useCallback(async () => {
-    if (!session) return
-    const uid = session.user.id
+    if (!uid) return
     const [cats, txs, recs, prof] = await Promise.all([
       supabase.from('categories').select('*').eq('archived', false).order('position'),
       supabase.from('transactions').select('*').gte('date', desdeISO()).order('date', { ascending: false }),
@@ -47,7 +57,7 @@ export default function App() {
         .gte('date', desdeISO()).order('date', { ascending: false })
       setData((prev) => ({ ...prev, transactions: again.data ?? [] }))
     }
-  }, [session])
+  }, [uid])
 
   useEffect(() => { refresh() }, [refresh])
 

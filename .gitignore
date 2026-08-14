@@ -2,6 +2,10 @@ node_modules
 dist
 .vercel
 
+# Supabase en local (CLI)
+supabase/.temp
+supabase/.branches
+
 # Nunca subas tus claves
 .env
 .env.local

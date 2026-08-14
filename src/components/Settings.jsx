@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase, eur, errorMsg } from '../lib/supabase'
 
 const RECURRENTE_NUEVO = { type: 'expense', name: '', amount: '', day: '1', category_id: null }
@@ -8,6 +8,7 @@ export default function Settings({ session, data, refresh, showToast }) {
   const userId = session.user.id
 
   const [nombre, setNombre] = useState(profile?.name ?? '')
+  useEffect(() => { setNombre(profile?.name ?? '') }, [profile?.name])
   const [newCat, setNewCat] = useState(null)
   const [newRec, setNewRec] = useState(null)
   const [editing, setEditing] = useState(null) // id de categoría en edición
