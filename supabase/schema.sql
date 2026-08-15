@@ -1,5 +1,5 @@
 -- ============================================================
--- CUADERNO · Esquema de Supabase
+-- PATIBANK · Esquema de Supabase
 --
 -- Cada usuario ve ÚNICAMENTE sus propios datos: sus categorías,
 -- sus presupuestos y sus movimientos. No hay nada compartido.

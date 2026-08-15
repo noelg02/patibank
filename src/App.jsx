@@ -76,6 +76,11 @@ export default function App() {
   return (
     <div className="app">
       <div className="page">
+        <header className="marca">
+          <img src="/icon-192.png" alt="" width="28" height="28" />
+          <span>Patibank</span>
+        </header>
+
         {tab === 'home' && (
           <Home data={data} mes={mes} setMes={setMes} onEdit={(tx) => setSheet(tx)} />
         )}
@@ -121,7 +126,7 @@ export default function App() {
 function FaltanClaves() {
   return (
     <div className="center-page">
-      <div className="logo">Cuaderno <span className="mono">€</span></div>
+      <div className="logo">Patibank <span className="mono">€</span></div>
       <div className="card" style={{ padding: 16 }}>
         <div className="eyebrow" style={{ marginBottom: 10 }}>Falta configurar Supabase</div>
         <p style={{ fontSize: 13.5, color: 'var(--sub)', lineHeight: 1.6 }}>

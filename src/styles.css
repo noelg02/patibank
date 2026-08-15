@@ -1,5 +1,5 @@
 /* ============================================================
-   CUADERNO · tokens de diseño
+   PATIBANK · tokens de diseño
    Papel, tinta, números en monoespaciada y divisores de ticket
    ============================================================ */
 :root {
@@ -71,6 +71,20 @@ input, select { font-family: var(--fb); }
   justify-content: space-between;
   align-items: baseline;
   margin: 18px 2px 8px;
+}
+
+/* --- marca, arriba a la izquierda --- */
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.marca img { border-radius: 7px; display: block; }
+.marca span {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
 }
 
 /* --- selector de mes --- */

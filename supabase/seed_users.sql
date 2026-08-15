@@ -1,5 +1,5 @@
 -- ============================================================
--- CUADERNO · Alta de las tres cuentas
+-- PATIBANK · Alta de las tres cuentas
 --
 -- Crea Mery, Noé y Claudio con el correo ya confirmado, para no
 -- depender del email de verificación. El trigger on_auth_user_created

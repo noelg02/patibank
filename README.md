@@ -1,134 +1,184 @@
-# Cuaderno 📒
+<div align="center">
 
-App móvil (PWA) de presupuestos, gastos y ahorro. React + Vite + Supabase,
-pensada para anclarse a la pantalla de inicio del iPhone.
+<img src="public/icon-512.png" width="120" alt="Patibank">
 
-**Cada usuario ve únicamente sus propios datos**: sus categorías, sus
-presupuestos y sus movimientos. No hay nada compartido entre cuentas.
+# Patibank
 
-## Concepto de ahorro
+**Presupuestos, gastos y ahorro en el móvil.**
+Una app personal de finanzas que se ancla a la pantalla de inicio del iPhone y se abre como si fuera nativa.
 
-- **Ahorro previsto** = ingresos del mes − suma de presupuestos por categoría
-- **Ahorro estimado** = previsto − sobrecostes (lo que te pasas en cada categoría)
-- **Ahorro real** de un mes cerrado = ingresos − gastos
+![React](https://img.shields.io/badge/React-18-21252f?style=flat-square&logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-5-21252f?style=flat-square&logo=vite&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-2f6b4f?style=flat-square&logo=supabase&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-138-2f6b4f?style=flat-square)
+![Licencia](https://img.shields.io/badge/licencia-MIT-b07c24?style=flat-square)
 
-No hay "objetivo de ahorro" manual: se deriva solo de presupuestos e ingresos.
-Al mirar un mes pasado, Inicio enseña el ahorro real en vez del estimado.
+<img src="docs/capturas/inicio.png" width="270" alt="Pantalla de inicio con las cuentas del mes y las barras de presupuesto">
+<img src="docs/capturas/apuntar.png" width="270" alt="Hoja para apuntar un gasto con teclado numérico">
+<img src="docs/capturas/estadisticas.png" width="270" alt="Estadísticas de ahorro por mes y comparativa por categoría">
+
+</div>
+
+---
+
+## Qué resuelve
+
+Las apps de finanzas suelen pedir dos cosas que no estoy dispuesto a dar: conectar la cuenta bancaria y pagar una suscripción. Patibank no hace ninguna de las dos. Apuntas tú, en diez segundos, y a cambio ves con claridad lo único que importa a fin de mes: **cuánto llevas gastado por categoría y si vas a llegar a tu objetivo de ahorro**.
+
+Está pensada para el uso real: el 90 % de las veces la abres para apuntar un gasto y cerrarla. Por eso lo primero que ves es el resumen del mes, y el botón de añadir está siempre a un pulgar de distancia.
+
+## Cómo se calcula el ahorro
+
+No hay que fijar ningún "objetivo de ahorro" a mano. Sale solo de los presupuestos:
+
+| | |
+|---|---|
+| **Ahorro previsto** | ingresos del mes − suma de presupuestos |
+| **Ahorro estimado** | previsto − lo que te has pasado en cada categoría |
+| **Ahorro real** | ingresos − gastos (en un mes ya cerrado) |
+
+Mientras el mes está en curso manda el estimado; cuando se cierra, el real. La cifra grande se pone **roja si vas a acabar en negativo**, ámbar si te has pasado en alguna categoría pero sales a flote, y verde si todo va bien.
+
+## Características
+
+- **Presupuesto por categoría** con barras y marcas al 25/50/75 %, en verde, ámbar o rojo según cómo vayas.
+- **Apuntar en diez segundos**: teclado numérico grande, categorías con icono a un toque, fecha de hoy por defecto.
+- **Editar y borrar** cualquier movimiento tocándolo.
+- **Movimientos recurrentes** (nómina, alquiler, suscripciones) que se apuntan solos cada mes en su día.
+- **Historial por meses**: los meses cerrados enseñan lo que de verdad quedó, no una previsión.
+- **Estadísticas**: ahorro mes a mes con los negativos bajo la línea de cero, acumulado del año y comparativa de cada categoría contra tu media de los últimos seis meses.
+- **Varias cuentas independientes**: cada persona ve únicamente sus datos, garantizado en la base de datos con Row Level Security.
+- **PWA**: se ancla al inicio del iPhone y se abre a pantalla completa, sin barra de Safari.
+
+Sin integración bancaria, sin anuncios y sin suscripción. Los datos viven en tu propio proyecto de Supabase.
+
+## Stack
+
+| Capa | Qué se usa | Por qué |
+|---|---|---|
+| Frontend | React 18 + Vite | Una SPA de tres pantallas no necesita más |
+| Datos y auth | Supabase (Postgres + RLS) | El aislamiento entre cuentas lo impone la base de datos, no el cliente |
+| Alojamiento | Vercel | Estático, gratis y con despliegue automático |
+| Tests | Vitest + Playwright + SQL | Ver [Tests](#tests) |
+
+**No hay backend propio a propósito.** Un FastAPI por delante de Supabase solo añadiría una pieza más que mantener y otro sitio donde equivocarse con los permisos. El cliente habla directamente con Postgres y las políticas RLS deciden qué puede ver cada uno.
 
 ## Puesta en marcha
 
-### 1. Supabase (gratis)
-1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. Abre **SQL Editor** y ejecuta el contenido completo de `supabase/schema.sql`.
-   ⚠️ Empieza borrando las tablas: si ya tenías datos, se pierden.
-3. Edita `supabase/seed_users.sql` (correos y contraseña) y ejecútalo para crear
-   las tres cuentas ya confirmadas. Cada una nace con sus 7 categorías por defecto.
-4. En **Project Settings → API** copia la `URL` y la `anon key`.
-5. Cuando las tres cuentas existan, ve a **Authentication → Sign In / Providers**
-   y desactiva los registros públicos, para que no pueda darse de alta nadie más.
+### 1. Supabase
 
-> Si el seed falla (Supabase cambia de vez en cuando el esquema interno de `auth`),
-> no pasa nada: registraos desde la propia app, que sigue funcionando igual.
+1. Crea un proyecto en [supabase.com](https://supabase.com) (el plan gratuito sobra).
+2. En **SQL Editor**, ejecuta `supabase/schema.sql`.
+   > ⚠️ Empieza borrando las tablas: si ya tenías datos, se pierden.
+3. Edita `supabase/seed_users.sql` con los correos y una contraseña, y ejecútalo para crear las cuentas con el correo ya confirmado. Cada una nace con siete categorías de ejemplo.
+4. Copia la `URL` y la `anon key` de **Project Settings → API**.
+5. Cuando las cuentas existan, desactiva los registros públicos en **Authentication → Sign In / Providers**, para que no pueda darse de alta nadie más.
 
 ### 2. En local
+
 ```bash
-cp .env.example .env      # y pega tus claves de Supabase
+cp .env.example .env      # y pega la URL y la anon key
 pnpm install
 pnpm dev
 ```
 
-### 3. Desplegar en Vercel (gratis)
+Si faltan las claves, la app lo dice con una pantalla de ayuda en vez de quedarse en blanco.
+
+### 3. Desplegar
+
 ```bash
-pnpm dlx vercel           # sigue el asistente
-```
-Añade en Vercel (Settings → Environment Variables) las mismas dos variables del
-`.env` y redespliega. Vercel detecta pnpm solo al ver `pnpm-lock.yaml`. Al ser
-una SPA sin rutas no hace falta configuración extra.
-
-### 4. Anclar en iPhone
-Abre la URL de Vercel en Safari → botón compartir → **Añadir a pantalla de inicio**.
-Se abre a pantalla completa como app nativa, con el icono de Cuaderno.
-
-## Estructura
-
-```
-supabase/
-  schema.sql               # tablas, RLS, trigger de alta
-  seed_users.sql           # crea las tres cuentas de golpe (idempotente)
-src/
-  lib/supabase.js          # cliente + utilidades de fecha + registro de recurrentes
-  App.jsx                  # sesión, carga de datos, tabs, hoja modal
-  components/
-    Login.jsx              # email + contraseña, registro
-    Home.jsx               # selector de mes, cuentas, presupuestos, movimientos
-    AddSheet.jsx           # crear Y editar/borrar un movimiento
-    Stats.jsx              # ahorro por mes, acumulado, por categoría, resumen
-    Settings.jsx           # tu nombre, categorías, recurrentes, cerrar sesión
-  styles.css               # tokens del diseño "Cuaderno"
+pnpm dlx vercel
 ```
 
-## Modelo de datos
+Añade `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en **Settings → Environment Variables** y vuelve a desplegar. Vercel detecta pnpm al ver `pnpm-lock.yaml`. Al ser una SPA sin rutas no hace falta nada más.
 
-- `profiles`: nombre visible, uno por usuario, lo crea el trigger al darse de alta.
-- `categories`: presupuesto mensual por categoría (archivables, no se borran).
-- `transactions`: gastos e ingresos; los ingresos no llevan categoría.
-- `recurring`: nómina, alquiler, suscripciones… El cliente los registra
-  automáticamente cada mes al abrir la app (`ensureRecurring`).
-- RLS en todas: `user_id = auth.uid()`. Nadie ve, edita ni borra lo de nadie, y
-  tampoco puede insertar un movimiento a nombre de otro.
-- Un índice único sobre `(recurring_id, mes)` impide que un recurrente se
-  duplique aunque abras la app a la vez en dos dispositivos.
+### 4. Anclar en el iPhone
 
-La app carga los últimos 13 meses de movimientos (`MESES_CARGADOS`), que es lo
-que alimenta el selector de mes y las comparativas.
+Abre la URL en Safari → botón compartir → **Añadir a pantalla de inicio**.
+
+## Probarla con datos
+
+Para verla llena sin apuntar nada, con el [Supabase local](https://supabase.com/docs/guides/cli) levantado:
+
+```bash
+supabase start
+psql "$(supabase status -o env | grep DB_URL | cut -d'"' -f2)" -f supabase/seed_demo.sql
+```
+
+Crea la cuenta `demo@patibank.app` / `demo1234` con seis meses de historial inventado. Es de donde salen las capturas de arriba.
 
 ## Tests
 
 ```bash
-pnpm test        # lógica pura · 64 tests · medio segundo
-pnpm test:db     # RLS y base de datos · 13 tests
-pnpm test:e2e    # navegador contra el Supabase local · 61 tests · ~45 s
+pnpm test        # lógica pura ·  64 tests · medio segundo
+pnpm test:db     # base de datos ·  13 tests
+pnpm test:e2e    # navegador     ·  61 tests · ~45 s
 pnpm test:all    # los tres
 ```
 
-Los dos últimos necesitan el Supabase local levantado (`supabase start`); si no
-lo está, fallan diciéndotelo en vez de con un error críptico.
+- **`tests/unit/`** — la aritmética del dinero (`src/lib/calc.js`), las fechas y los mensajes de error. Sin navegador ni base de datos.
+- **`tests/db/`** — RLS e integridad, atacando Postgres directamente. Va dentro de una transacción que acaba en `ROLLBACK`, así que **se puede lanzar contra producción sin dejar rastro**: `DB_URL=postgres://... ./tests/db/run.sh`.
+- **`tests/e2e/`** — Playwright emulando un iPhone. Cada test crea su propio usuario y lo borra al terminar.
 
-- **`tests/unit/`** — la aritmética del dinero (`src/lib/calc.js`), las fechas y
-  los mensajes de error. Sin navegador ni base de datos.
-- **`tests/db/`** — comprueba el aislamiento entre cuentas y el índice único de
-  recurrentes atacando la base directamente. Va dentro de una transacción que
-  acaba en `ROLLBACK`, así que **se puede lanzar también contra producción**:
-  `DB_URL=postgres://... ./tests/db/run.sh` (necesita `psql`).
-- **`tests/e2e/`** — Playwright emulando un iPhone. Cada test crea su propio
-  usuario y lo borra al terminar, así que no dependen de los datos de demo ni
-  se pisan entre ellos. Cubren login, aislamiento, alta/edición/borrado,
-  recurrentes, selector de mes, categorías y estadísticas.
+El aislamiento entre cuentas se comprueba en las tres capas, y no solo por pantalla: los tests intentan **leer, modificar, borrar e insertar** datos de otro usuario atacando la API con su token. Las tentativas deben rebotar todas.
 
-El aislamiento entre cuentas se comprueba en las tres capas, y no solo por
-pantalla: los tests intentan leer, modificar, borrar e insertar datos de otro
-usuario atacando la API con su token.
+Los dos últimos necesitan Supabase en local; si no está, fallan diciéndotelo.
 
-## Diseño "Cuaderno" (tokens)
+## Modelo de datos
+
+```
+profiles      nombre visible · lo crea un trigger al darse de alta
+categories    presupuesto mensual · archivables, nunca se borran
+transactions  gastos e ingresos · los ingresos no llevan categoría
+recurring     nómina, alquiler, suscripciones…
+```
+
+Todas con RLS: `user_id = auth.uid()`. Nadie ve, edita ni borra lo de nadie, y tampoco puede insertar un movimiento a nombre de otro.
+
+Un índice único sobre `(recurring_id, mes)` impide que un recurrente se duplique aunque abras la app a la vez en dos dispositivos. La app carga los últimos trece meses, que es lo que alimenta el selector de mes y las comparativas.
+
+## Estructura
+
+```
+src/
+  lib/
+    calc.js         aritmética del dinero (funciones puras)
+    fechas.js       claves de mes 'YYYY-MM' y sus operaciones
+    formato.js      euros y colores de estado
+    supabase.js     cliente, errores y registro de recurrentes
+  components/       Login · Home · AddSheet · Stats · Settings
+  styles.css        tokens del diseño
+supabase/
+  schema.sql        tablas, RLS y trigger de alta
+  seed_users.sql    crea las cuentas de golpe
+  seed_demo.sql     cuenta de demostración con historial
+tests/              unit · db · e2e
+```
+
+Toda la lógica que decide números vive en `calc.js`, fuera de los componentes. Los componentes solo pintan.
+
+## Diseño
+
+Estética de cuaderno de contabilidad: papel, tinta, divisores a rayas de ticket y los números en monoespaciada.
 
 | Token | Valor |
 |---|---|
 | Fondo / tarjeta | `#F5F2EA` / `#FFFDF7` |
 | Tinta / secundario / línea | `#21251F` / `#77796B` / `#DFDACA` |
 | Verde / ámbar / rojo | `#2F6B4F` / `#B07C24` / `#A93B2A` |
-| Display y UI | Space Grotesk |
+| Display | Space Grotesk |
 | Números | IBM Plex Mono |
-| Firma visual | El selector de mes es un sello circular girado 9° · divisores a rayas de ticket · barras con marcas al 25/50/75 % |
 
-Estados de barra: verde < 75 %, ámbar 75–100 %, rojo > 100 % (con ▲).
+El selector de mes es un sello circular girado 9°. Los campos de texto van a 16 px a propósito: por debajo, Safari en iPhone hace zoom al enfocarlos y descuadra la pantalla.
 
-Los campos de texto van a 16 px a propósito: por debajo, Safari en iPhone hace
-zoom al enfocarlos y descuadra la pantalla.
+## Hoja de ruta
 
-## Pendiente / ideas
-
-- [ ] Service worker para uso offline (vite-plugin-pwa)
-- [ ] Reordenar categorías (columna `position` ya existe)
-- [ ] Desarchivar categorías desde Ajustes (hoy solo se archivan)
+- [ ] Service worker para uso sin conexión
+- [ ] Reordenar categorías (la columna `position` ya existe)
+- [ ] Desarchivar categorías desde Ajustes
 - [ ] Buscar entre movimientos
 - [ ] Exportar el año a CSV
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).

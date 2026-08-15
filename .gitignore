@@ -11,6 +11,9 @@ test-results
 playwright-report
 .playwright-mcp
 
+# Ajustes locales del editor
+.claude/settings.local.json
+
 # Nunca subas tus claves
 .env
 .env.local

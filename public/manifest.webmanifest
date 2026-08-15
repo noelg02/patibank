@@ -1,6 +1,6 @@
 {
-  "name": "Cuaderno · Gastos y ahorro",
-  "short_name": "Cuaderno",
+  "name": "Patibank · Gastos y ahorro",
+  "short_name": "Patibank",
   "description": "Presupuestos, gastos y ahorro del hogar",
   "start_url": "/",
   "display": "standalone",

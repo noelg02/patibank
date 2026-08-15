@@ -32,7 +32,7 @@ export default function Login() {
   if (signupOk) {
     return (
       <div className="center-page">
-        <div className="logo">Cuaderno <span className="mono">✓</span></div>
+        <div className="logo">Patibank <span className="mono">✓</span></div>
         <p style={{ fontSize: 14, color: 'var(--sub)', lineHeight: 1.5 }}>
           Revisa tu correo: te hemos enviado un enlace para confirmar la cuenta.
           Al confirmarla podrás entrar.
@@ -47,7 +47,9 @@ export default function Login() {
   return (
     <div className="center-page">
       <div>
-        <div className="logo">Cuaderno <span className="mono">€</span></div>
+        <img src="/icon-192.png" alt="" width="72" height="72"
+          style={{ borderRadius: 16, display: 'block', marginBottom: 12 }} />
+        <div className="logo">Patibank <span className="mono">€</span></div>
         <p style={{ fontSize: 13, color: 'var(--sub)', marginTop: 4 }}>
           Presupuestos, gastos y ahorro del hogar
         </p>
