@@ -41,11 +41,29 @@ export const statusColor = (pct) =>
   pct > 100 ? 'var(--red)' : pct >= 75 ? 'var(--amber)' : 'var(--green)'
 
 // ---------- errores ----------
+const esFalloDeRed = (m) => /failed to fetch|networkerror|load failed|fetch failed/i.test(m)
+
 /** Mensaje corto y en cristiano para enseñar en un toast. */
 export const errorMsg = (error, fallback = 'No se ha podido guardar') => {
   if (!error) return fallback
   if (!navigator.onLine) return 'Sin conexión · inténtalo luego'
-  return error.message || fallback
+  const m = error.message || ''
+  if (esFalloDeRed(m)) return 'No se puede contactar con el servidor'
+  return m || fallback
+}
+
+/**
+ * Errores de login. Importa distinguirlos: decir "contraseña incorrecta"
+ * cuando en realidad no hay servidor manda a buscar el fallo donde no está.
+ */
+export const loginErrorMsg = (error) => {
+  const m = error?.message || ''
+  if (!navigator.onLine) return 'Sin conexión · comprueba el wifi'
+  if (esFalloDeRed(m)) return 'No se puede contactar con el servidor. ¿Está bien la URL de Supabase?'
+  if (/invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos'
+  if (/email not confirmed/i.test(m)) return 'Esa cuenta aún no ha confirmado el correo'
+  if (/too many requests|rate limit/i.test(m)) return 'Demasiados intentos · espera un momento'
+  return m || 'No se ha podido entrar'
 }
 
 // ---------- recurrentes ----------

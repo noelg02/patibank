@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { supabase, loginErrorMsg } from '../lib/supabase'
 
 export default function Login() {
   const [mode, setMode] = useState('login') // 'login' | 'signup'
@@ -16,14 +16,14 @@ export default function Login() {
     setError('')
     if (mode === 'login') {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) setError('Correo o contraseña incorrectos')
+      if (error) setError(loginErrorMsg(error))
     } else {
       const { error } = await supabase.auth.signUp({
         email,
         password,
         options: { data: { name } },
       })
-      if (error) setError(error.message)
+      if (error) setError(loginErrorMsg(error))
       else setSignupOk(true)
     }
     setBusy(false)
