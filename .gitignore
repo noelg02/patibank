@@ -6,6 +6,11 @@ dist
 supabase/.temp
 supabase/.branches
 
+# Tests
+test-results
+playwright-report
+.playwright-mcp
+
 # Nunca subas tus claves
 .env
 .env.local

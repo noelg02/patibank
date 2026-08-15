@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { supabase, eur, errorMsg } from '../lib/supabase'
+import { supabase, errorMsg } from '../lib/supabase'
+import { eur } from '../lib/formato'
 
 const RECURRENTE_NUEVO = { type: 'expense', name: '', amount: '', day: '1', category_id: null }
 

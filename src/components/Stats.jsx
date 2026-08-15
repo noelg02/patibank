@@ -1,4 +1,6 @@
-import { eur, MESES, monthKey, shiftMonth, mesLabel } from '../lib/supabase'
+import { monthKey, mesLabel } from '../lib/fechas'
+import { eur } from '../lib/formato'
+import { resumenAnual, gastoPorCategoria } from '../lib/calc'
 
 const BAR = 60 // píxeles de la barra más alta (en valor absoluto)
 
@@ -9,17 +11,11 @@ export default function Stats({ data }) {
   const mesActual = now.getMonth() // 0-index
   const mkActual = monthKey(now)
 
-  // ---- ahorro de cada mes del año (hasta el mes actual) ----
-  const meses = []
-  for (let m = 0; m <= mesActual; m++) {
-    const mk = `${year}-${String(m + 1).padStart(2, '0')}`
-    const txs = transactions.filter((t) => t.date.startsWith(mk))
-    const ing = txs.filter((t) => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0)
-    const gas = txs.filter((t) => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0)
-    meses.push({ m, nombre: MESES[m], ingresos: ing, gastos: gas, ahorro: ing - gas, hayDatos: txs.length > 0 })
-  }
+  const {
+    meses, conDatos, acumulado, total, media, mejor, peor,
+    maxAbs, maxPositivo, maxNegativo,
+  } = resumenAnual({ transactions, year, hastaMes: mesActual })
 
-  const conDatos = meses.filter((x) => x.hayDatos)
   if (conDatos.length === 0) {
     return (
       <div className="card" style={{ padding: 24, textAlign: 'center' }}>
@@ -32,19 +28,10 @@ export default function Stats({ data }) {
     )
   }
 
-  const ahorros = meses.map((x) => x.ahorro)
-  const acumulado = ahorros.reduce((a, s) => (a.push((a.at(-1) ?? 0) + s), a), [])
-
   // Cada zona (arriba y abajo del cero) mide justo lo que necesita, así
   // ninguna barra se sale de su caja.
-  const maxAbs = Math.max(...ahorros.map(Math.abs), 1)
-  const altoArriba = (Math.max(...ahorros, 0) / maxAbs) * BAR
-  const altoAbajo = (Math.max(-Math.min(...ahorros), 0) / maxAbs) * BAR
-
-  const cerrados = conDatos.filter((x) => x.m < mesActual)
-  const mejor = cerrados.length ? cerrados.reduce((a, b) => (b.ahorro > a.ahorro ? b : a)) : null
-  const peor = cerrados.length ? cerrados.reduce((a, b) => (b.ahorro < a.ahorro ? b : a)) : null
-  const media = Math.round(acumulado.at(-1) / meses.length)
+  const altoArriba = (maxPositivo / maxAbs) * BAR
+  const altoAbajo = (maxNegativo / maxAbs) * BAR
 
   // ---- SVG del acumulado ----
   const W = 300, H = 90
@@ -55,25 +42,7 @@ export default function Stats({ data }) {
   const py = (v) => H - 8 - ((v - minC) / range) * (H - 18)
   const poly = acumulado.map((v, i) => `${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(' ')
 
-  // ---- gasto por categoría en los últimos 6 meses ----
-  const ventana = []
-  for (let i = 5; i >= 0; i--) ventana.push(shiftMonth(mkActual, -i))
-  const ventanaConDatos = ventana.filter((mk) => transactions.some((t) => t.date.startsWith(mk)))
-
-  const porCategoria = categories.map((c) => {
-    const valores = ventana.map((mk) =>
-      transactions
-        .filter((t) => t.type === 'expense' && t.category_id === c.id && t.date.startsWith(mk))
-        .reduce((s, t) => s + Number(t.amount), 0)
-    )
-    const actual = valores.at(-1)
-    const previos = ventana
-      .map((mk, i) => ({ mk, v: valores[i] }))
-      .filter((x) => x.mk !== mkActual && ventanaConDatos.includes(x.mk))
-      .map((x) => x.v)
-    const mediaPrev = previos.length ? previos.reduce((a, b) => a + b, 0) / previos.length : null
-    return { c, valores, actual, mediaPrev, total: valores.reduce((a, b) => a + b, 0) }
-  }).filter((x) => x.total > 0)
+  const { ventana, filas } = gastoPorCategoria({ categories, transactions, mkActual })
 
   return (
     <>
@@ -124,9 +93,9 @@ export default function Stats({ data }) {
           <span className="eyebrow">Ahorro acumulado</span>
           <span className="mono" style={{
             fontSize: 19, fontWeight: 700,
-            color: acumulado.at(-1) >= 0 ? 'var(--green)' : 'var(--red)',
+            color: total >= 0 ? 'var(--green)' : 'var(--red)',
           }}>
-            {eur(acumulado.at(-1))}
+            {eur(total)}
           </span>
         </div>
         <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ marginTop: 8, display: 'block' }}>
@@ -147,19 +116,18 @@ export default function Stats({ data }) {
       </div>
 
       {/* ---- por categoría ---- */}
-      {porCategoria.length > 0 && (
+      {filas.length > 0 && (
         <div className="card" style={{ padding: '14px 15px', marginTop: 10 }}>
           <div className="eyebrow" style={{ marginBottom: 2 }}>Por categoría · 6 meses</div>
           <div style={{ fontSize: 10.5, color: 'var(--sub)', marginBottom: 10 }}>
             Última barra = {mesLabel(mkActual)} · comparado con tu media
           </div>
-          {porCategoria.map(({ c, valores, actual, mediaPrev }, i) => {
+          {filas.map(({ categoria: c, valores, actual, mediaPrev, delta }, i) => {
             const maxCat = Math.max(...valores, 1)
-            const delta = mediaPrev > 0 ? ((actual - mediaPrev) / mediaPrev) * 100 : null
             return (
               <div key={c.id} style={{
                 padding: '9px 0',
-                borderBottom: i < porCategoria.length - 1 ? '1px solid var(--line)' : 'none',
+                borderBottom: i < filas.length - 1 ? '1px solid var(--line)' : 'none',
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                   <div>
@@ -218,7 +186,7 @@ export default function Stats({ data }) {
         <div className="dashes" style={{ margin: '8px 0' }} />
         <div className="ledger-row" style={{ fontSize: 13, color: 'var(--ink)', fontWeight: 600 }}>
           <span>Ahorrado en {year}</span>
-          <span>{eur(acumulado.at(-1))}</span>
+          <span>{eur(total)}</span>
         </div>
       </div>
     </>

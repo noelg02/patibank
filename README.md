@@ -82,6 +82,33 @@ src/
 La app carga los últimos 13 meses de movimientos (`MESES_CARGADOS`), que es lo
 que alimenta el selector de mes y las comparativas.
 
+## Tests
+
+```bash
+pnpm test        # lógica pura · 64 tests · medio segundo
+pnpm test:db     # RLS y base de datos · 13 tests
+pnpm test:e2e    # navegador contra el Supabase local · 61 tests · ~45 s
+pnpm test:all    # los tres
+```
+
+Los dos últimos necesitan el Supabase local levantado (`supabase start`); si no
+lo está, fallan diciéndotelo en vez de con un error críptico.
+
+- **`tests/unit/`** — la aritmética del dinero (`src/lib/calc.js`), las fechas y
+  los mensajes de error. Sin navegador ni base de datos.
+- **`tests/db/`** — comprueba el aislamiento entre cuentas y el índice único de
+  recurrentes atacando la base directamente. Va dentro de una transacción que
+  acaba en `ROLLBACK`, así que **se puede lanzar también contra producción**:
+  `DB_URL=postgres://... ./tests/db/run.sh` (necesita `psql`).
+- **`tests/e2e/`** — Playwright emulando un iPhone. Cada test crea su propio
+  usuario y lo borra al terminar, así que no dependen de los datos de demo ni
+  se pisan entre ellos. Cubren login, aislamiento, alta/edición/borrado,
+  recurrentes, selector de mes, categorías y estadísticas.
+
+El aislamiento entre cuentas se comprueba en las tres capas, y no solo por
+pantalla: los tests intentan leer, modificar, borrar e insertar datos de otro
+usuario atacando la API con su token.
+
 ## Diseño "Cuaderno" (tokens)
 
 | Token | Valor |

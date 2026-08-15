@@ -1,12 +1,10 @@
 import { useState } from 'react'
-import { supabase, MESES, monthKey, hoyISO, errorMsg } from '../lib/supabase'
+import { supabase, errorMsg } from '../lib/supabase'
+import { MESES, monthKey, hoyISO, ultimoDia } from '../lib/fechas'
 
 /** Último día del mes que se está viendo, o hoy si es el mes en curso. */
-const fechaPorDefecto = (mes) => {
-  if (mes === monthKey()) return hoyISO()
-  const [y, m] = mes.split('-').map(Number)
-  return `${mes}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`
-}
+const fechaPorDefecto = (mes) =>
+  mes === monthKey() ? hoyISO() : `${mes}-${String(ultimoDia(mes)).padStart(2, '0')}`
 
 /** 12.5 → "12,5" · 12.00 → "12" */
 const aTexto = (n) => String(Number(n)).replace('.', ',')

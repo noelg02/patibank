@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
-import { supabase, faltaConfig, ensureRecurring, monthKey, desdeISO } from './lib/supabase'
+import { supabase, faltaConfig, ensureRecurring } from './lib/supabase'
+import { monthKey, desdeISO } from './lib/fechas'
 import Login from './components/Login'
 import Home from './components/Home'
 import Stats from './components/Stats'

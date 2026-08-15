@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import {
-  eur, monthKey, statusColor, MESES, shiftMonth, MESES_CARGADOS,
-} from '../lib/supabase'
+import { MESES, monthKey, shiftMonth, MESES_CARGADOS } from '../lib/fechas'
+import { eur, statusColor } from '../lib/formato'
+import { cuentasDelMes, pctPresupuesto } from '../lib/calc'
 
 const VISIBLES = 6
 
@@ -17,36 +17,10 @@ export default function Home({ data, mes, setMes, onEdit }) {
   const irA = (n) => { setMes(shiftMonth(mes, n)); setTodos(false) }
 
   const [anio, numMes] = mes.split('-').map(Number)
-  const txsMes = transactions.filter((t) => t.date.startsWith(mes))
-  const ingresos = txsMes.filter((t) => t.type === 'income')
-    .reduce((s, t) => s + Number(t.amount), 0)
-  const gastado = txsMes.filter((t) => t.type === 'expense')
-    .reduce((s, t) => s + Number(t.amount), 0)
-
-  const presupuesto = categories.reduce((s, c) => s + Number(c.budget), 0)
-  const previsto = ingresos - presupuesto
-
-  const gastoPorCat = Object.fromEntries(categories.map((c) => [
-    c.id,
-    txsMes.filter((t) => t.type === 'expense' && t.category_id === c.id)
-      .reduce((s, t) => s + Number(t.amount), 0),
-  ]))
-
-  const sobrecoste = categories.reduce(
-    (s, c) => s + Math.max(0, gastoPorCat[c.id] - Number(c.budget)), 0)
-  const catsPasadas = categories.filter((c) => gastoPorCat[c.id] > Number(c.budget))
-  const estimado = previsto - sobrecoste
-
-  // En un mes ya cerrado el ahorro no es una estimación: es lo que quedó.
-  const cerrado = mes < mesActual
-  const real = ingresos - gastado
-
-  // El número grande: rojo si acabas en negativo, ámbar si te has pasado en
-  // alguna categoría pero aún sales a flote, verde si todo va bien.
-  const cifra = cerrado ? real : estimado
-  const colorCifra = cifra < 0
-    ? 'var(--red)'
-    : (!cerrado && sobrecoste > 0) ? 'var(--amber)' : 'var(--green)'
+  const {
+    txsMes, ingresos, gastado, presupuesto, previsto,
+    gastoPorCat, sobrecoste, catsPasadas, cerrado, cifra, colorCifra,
+  } = cuentasDelMes({ categories, transactions, mes, mesActual })
 
   const fmtDia = (iso) => {
     const d = new Date(iso + 'T00:00:00')
@@ -117,7 +91,7 @@ export default function Home({ data, mes, setMes, onEdit }) {
       <div className="card" style={{ padding: '2px 15px' }}>
         {categories.map((c, i) => {
           const spent = gastoPorCat[c.id]
-          const pct = c.budget > 0 ? (spent / c.budget) * 100 : spent > 0 ? 101 : 0
+          const pct = pctPresupuesto(spent, Number(c.budget))
           return (
             <div key={c.id} style={{
               padding: '10px 0',
