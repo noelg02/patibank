@@ -8,6 +8,8 @@
 -- Es idempotente: al relanzarlo, regenera los datos desde cero.
 -- ============================================================
 
+create extension if not exists pgcrypto with schema extensions;
+
 set search_path = public, extensions;
 
 do $$

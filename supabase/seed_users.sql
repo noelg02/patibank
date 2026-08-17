@@ -15,6 +15,10 @@
 -- Es idempotente: si una cuenta ya existe, la salta.
 -- ============================================================
 
+-- crypt() y gen_salt() vienen de pgcrypto. En Supabase ya está instalado;
+-- la línea es por si lo ejecutas en un Postgres pelado.
+create extension if not exists pgcrypto with schema extensions;
+
 set search_path = public, extensions;
 
 do $$

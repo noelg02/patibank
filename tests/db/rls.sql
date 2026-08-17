@@ -149,6 +149,34 @@ begin
   end;
 
   -- ---------------------------------------------------------------
+  -- Permisos del rol `authenticated`
+  -- Con la exposición automática desactivada, sin grants explícitos
+  -- PostgREST no puede tocar nada por muchas políticas que haya.
+  -- ---------------------------------------------------------------
+  insert into resultados
+  select 'USAGE sobre el esquema public',
+         has_schema_privilege('authenticated', 'public', 'usage'),
+         'necesario para que sirvan los grants de tabla';
+
+  for fila in
+    select * from (values
+      ('profiles',     array['SELECT', 'UPDATE']),
+      ('categories',   array['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
+      ('recurring',    array['SELECT', 'INSERT', 'UPDATE', 'DELETE']),
+      ('transactions', array['SELECT', 'INSERT', 'UPDATE', 'DELETE'])
+    ) as t(tabla, permisos)
+  loop
+    select count(*) into n
+    from unnest(fila.permisos) as p
+    where not has_table_privilege('authenticated', 'public.' || fila.tabla, p);
+
+    insert into resultados values (
+      format('authenticated puede operar sobre %s', fila.tabla), n = 0,
+      case when n = 0 then array_to_string(fila.permisos, ', ')
+           else format('le faltan %s permisos', n) end);
+  end loop;
+
+  -- ---------------------------------------------------------------
   -- RLS activo en todas las tablas
   -- ---------------------------------------------------------------
   for fila in

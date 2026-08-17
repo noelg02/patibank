@@ -68,11 +68,25 @@ Sin integración bancaria, sin anuncios y sin suscripción. Los datos viven en t
 ### 1. Supabase
 
 1. Crea un proyecto en [supabase.com](https://supabase.com) (el plan gratuito sobra).
-2. En **SQL Editor**, ejecuta `supabase/schema.sql`.
-   > ⚠️ Empieza borrando las tablas: si ya tenías datos, se pierden.
-3. Edita `supabase/seed_users.sql` con los correos y una contraseña, y ejecútalo para crear las cuentas con el correo ya confirmado. Cada una nace con siete categorías de ejemplo.
+2. Aplica el esquema con la CLI:
+
+   ```bash
+   supabase link --project-ref <tu-project-ref>
+   supabase db push
+   ```
+
+3. En **SQL Editor**, edita `supabase/seed_users.sql` con los correos y una contraseña, y ejecútalo. Crea las cuentas con el correo ya confirmado, cada una con sus siete categorías.
 4. Copia la `URL` y la `anon key` de **Project Settings → API**.
-5. Cuando las cuentas existan, desactiva los registros públicos en **Authentication → Sign In / Providers**, para que no pueda darse de alta nadie más.
+5. Comprueba que la seguridad ha quedado bien en el proyecto real:
+
+   ```bash
+   DB_URL="postgres://..." ./tests/db/run.sh
+   ```
+
+   Verifica RLS, permisos y aislamiento entre cuentas sin dejar rastro.
+6. Cuando las cuentas existan, desactiva los registros públicos en **Authentication → Sign In / Providers**, para que no pueda darse de alta nadie más.
+
+> **Sobre los permisos.** La migración concede explícitamente `usage` sobre el esquema y los privilegios de cada tabla al rol `authenticated`, en vez de fiarse de los privilegios por defecto de Supabase. Así funciona igual con la exposición automática del Data API activada o desactivada. Sin esos grants, PostgREST responde error de permisos por muchas políticas que haya.
 
 ### 2. En local
 
@@ -117,7 +131,7 @@ pnpm test:all    # los tres
 ```
 
 - **`tests/unit/`** — la aritmética del dinero (`src/lib/calc.js`), las fechas y los mensajes de error. Sin navegador ni base de datos.
-- **`tests/db/`** — RLS e integridad, atacando Postgres directamente. Va dentro de una transacción que acaba en `ROLLBACK`, así que **se puede lanzar contra producción sin dejar rastro**: `DB_URL=postgres://... ./tests/db/run.sh`.
+- **`tests/db/`** — RLS, permisos del rol `authenticated` e integridad, atacando Postgres directamente. Va dentro de una transacción que acaba en `ROLLBACK`, así que **se puede lanzar contra producción sin dejar rastro**: `DB_URL=postgres://... ./tests/db/run.sh`.
 - **`tests/e2e/`** — Playwright emulando un iPhone. Cada test crea su propio usuario y lo borra al terminar.
 
 El aislamiento entre cuentas se comprueba en las tres capas, y no solo por pantalla: los tests intentan **leer, modificar, borrar e insertar** datos de otro usuario atacando la API con su token. Las tentativas deben rebotar todas.
@@ -149,7 +163,7 @@ src/
   components/       Login · Home · AddSheet · Stats · Settings
   styles.css        tokens del diseño
 supabase/
-  schema.sql        tablas, RLS y trigger de alta
+  migrations/       esquema versionado · tablas, RLS, grants y trigger
   seed_users.sql    crea las cuentas de golpe
   seed_demo.sql     cuenta de demostración con historial
 tests/              unit · db · e2e

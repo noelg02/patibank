@@ -1,32 +1,15 @@
 -- ============================================================
--- PATIBANK · Esquema de Supabase
+-- PATIBANK · Esquema inicial
 --
 -- Cada usuario ve ÚNICAMENTE sus propios datos: sus categorías,
 -- sus presupuestos y sus movimientos. No hay nada compartido.
 --
--- Pega este archivo entero en el SQL Editor de tu proyecto de
--- Supabase y ejecútalo una sola vez.
+-- Se aplica con `supabase db push` (o `supabase db reset` en local).
 -- ============================================================
 
-create extension if not exists pgcrypto;
-
--- ------------------------------------------------------------
--- LIMPIEZA
--- Borra la versión anterior del esquema (la que tenía hogares
--- compartidos). Si nunca la ejecutaste, estas líneas no hacen
--- nada. Si la ejecutaste y metiste datos de prueba, SE PIERDEN.
--- ------------------------------------------------------------
-drop trigger if exists on_auth_user_created on auth.users;
-drop function if exists public.handle_new_user() cascade;
-drop function if exists public.create_household(text);
-drop function if exists public.join_household(text);
-drop function if exists public.is_member(uuid);
-drop table if exists public.transactions cascade;
-drop table if exists public.recurring cascade;
-drop table if exists public.categories cascade;
-drop table if exists public.household_members cascade;
-drop table if exists public.households cascade;
-drop table if exists public.profiles cascade;
+-- Sin USAGE sobre el esquema, los grants de las tablas no sirven de nada.
+-- Con la exposición automática desactivada esto no viene puesto de serie.
+grant usage on schema public to authenticated;
 
 -- ------------------------------------------------------------
 -- PERFILES (uno por usuario, se crea solo al registrarse)
@@ -36,12 +19,23 @@ create table public.profiles (
   name text,
   created_at timestamptz default now()
 );
+
 alter table public.profiles enable row level security;
 
-create policy "profiles: ver el tuyo" on public.profiles
-  for select using (auth.uid() = id);
-create policy "profiles: editar el tuyo" on public.profiles
-  for update using (auth.uid() = id) with check (auth.uid() = id);
+-- Los grants van explícitos: sin ellos PostgREST no puede tocar la tabla
+-- por muchas políticas que haya. Insertar no hace falta, lo hace el trigger.
+grant select, update on table public.profiles to authenticated;
+
+create policy "profiles: ver el tuyo"
+  on public.profiles for select
+  to authenticated
+  using ((select auth.uid()) = id);
+
+create policy "profiles: editar el tuyo"
+  on public.profiles for update
+  to authenticated
+  using ((select auth.uid()) = id)
+  with check ((select auth.uid()) = id);
 
 -- ------------------------------------------------------------
 -- CATEGORÍAS (con presupuesto mensual)
@@ -57,14 +51,19 @@ create table public.categories (
   created_at timestamptz default now()
 );
 create index categories_user on public.categories (user_id, position);
-alter table public.categories enable row level security;
 
-create policy "categories: solo las tuyas" on public.categories
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+alter table public.categories enable row level security;
+grant select, insert, update, delete on table public.categories to authenticated;
+
+create policy "categories: solo las tuyas"
+  on public.categories for all
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 -- ------------------------------------------------------------
 -- RECURRENTES (nómina, alquiler, suscripciones…)
--- Se crean antes que los movimientos porque estos los referencian.
+-- Van antes que los movimientos porque estos los referencian.
 -- ------------------------------------------------------------
 create table public.recurring (
   id uuid primary key default gen_random_uuid(),
@@ -79,10 +78,15 @@ create table public.recurring (
   created_at timestamptz default now()
 );
 create index recurring_user on public.recurring (user_id);
-alter table public.recurring enable row level security;
 
-create policy "recurring: solo los tuyos" on public.recurring
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+alter table public.recurring enable row level security;
+grant select, insert, update, delete on table public.recurring to authenticated;
+
+create policy "recurring: solo los tuyos"
+  on public.recurring for all
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 -- ------------------------------------------------------------
 -- MOVIMIENTOS (gastos e ingresos)
@@ -99,10 +103,15 @@ create table public.transactions (
   created_at timestamptz default now()
 );
 create index transactions_user_date on public.transactions (user_id, date desc);
-alter table public.transactions enable row level security;
 
-create policy "transactions: solo los tuyos" on public.transactions
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+alter table public.transactions enable row level security;
+grant select, insert, update, delete on table public.transactions to authenticated;
+
+create policy "transactions: solo los tuyos"
+  on public.transactions for all
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 -- Un recurrente no puede registrarse dos veces en el mismo mes,
 -- aunque abras la app a la vez en dos dispositivos.
@@ -112,8 +121,8 @@ create unique index transactions_recurrente_una_vez_al_mes
 
 -- ------------------------------------------------------------
 -- ALTA DE USUARIO
--- Al registrarse (o al crearlo desde seed_users.sql) se le crea
--- el perfil y sus 7 categorías por defecto, ya editables.
+-- Al registrarse (o al crearlo desde seed_users.sql) se le crea el perfil
+-- y sus 7 categorías por defecto, ya editables.
 -- ------------------------------------------------------------
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
