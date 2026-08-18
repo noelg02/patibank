@@ -105,6 +105,37 @@ describe('cuentasDelMes · mes en curso', () => {
   })
 })
 
+describe('cuentasDelMes · sin ingresos apuntados', () => {
+  const base = { categories: CATS, mes: '2026-08', mesActual: '2026-08' }
+
+  it('avisa en vez de enseñar el presupuesto entero en negativo', () => {
+    // Una cuenta recién creada tiene presupuestos pero aún no la nómina:
+    // enseñarle "−400 €" es cierto pero inútil y alarma para nada.
+    const r = cuentasDelMes({ ...base, transactions: [] })
+    expect(r.sinIngresos).toBe(true)
+  })
+
+  it('sigue avisando aunque ya haya gastos', () => {
+    const r = cuentasDelMes({ ...base, transactions: [gasto('2026-08', 'comida', 50)] })
+    expect(r.sinIngresos).toBe(true)
+    expect(r.gastado).toBe(50) // el gasto se sigue contando
+  })
+
+  it('en cuanto entra un ingreso, deja de avisar', () => {
+    const r = cuentasDelMes({ ...base, transactions: [ingreso('2026-08', 1)] })
+    expect(r.sinIngresos).toBe(false)
+  })
+
+  it('un mes cerrado nunca avisa: ahí el dato es histórico, no una previsión', () => {
+    const r = cuentasDelMes({
+      categories: CATS, mes: '2026-07', mesActual: '2026-08',
+      transactions: [gasto('2026-07', 'comida', 50)],
+    })
+    expect(r.sinIngresos).toBe(false)
+    expect(r.cifra).toBe(-50) // ingresos 0 − gastos 50
+  })
+})
+
 describe('cuentasDelMes · aislamiento entre meses', () => {
   it('ignora lo que no es de ese mes', () => {
     const transactions = [

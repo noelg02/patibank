@@ -5,7 +5,7 @@ import { cuentasDelMes, pctPresupuesto } from '../lib/calc'
 
 const VISIBLES = 6
 
-export default function Home({ data, mes, setMes, onEdit }) {
+export default function Home({ data, mes, setMes, onEdit, onIrAAjustes }) {
   const { categories, transactions } = data
   const [todos, setTodos] = useState(false)
 
@@ -19,7 +19,7 @@ export default function Home({ data, mes, setMes, onEdit }) {
   const [anio, numMes] = mes.split('-').map(Number)
   const {
     txsMes, ingresos, gastado, presupuesto, previsto,
-    gastoPorCat, sobrecoste, catsPasadas, cerrado, cifra, colorCifra,
+    gastoPorCat, sobrecoste, catsPasadas, cerrado, cifra, colorCifra, sinIngresos,
   } = cuentasDelMes({ categories, transactions, mes, mesActual })
 
   const fmtDia = (iso) => {
@@ -56,25 +56,33 @@ export default function Home({ data, mes, setMes, onEdit }) {
           <span>Gastado</span><span>{gastado > 0 && '−'}{eur(gastado)}</span>
         </div>
         {!cerrado && (
-          <>
-            <div className="ledger-row">
-              <span>Presupuesto total</span><span>{presupuesto > 0 && '−'}{eur(presupuesto)}</span>
-            </div>
-            <div className="ledger-row" style={{ color: 'var(--ink)', fontWeight: 600 }}>
-              <span>Ahorro previsto</span><span>{eur(previsto)}</span>
-            </div>
-          </>
+          <div className="ledger-row">
+            <span>Presupuesto total</span><span>{presupuesto > 0 && '−'}{eur(presupuesto)}</span>
+          </div>
+        )}
+        {!cerrado && !sinIngresos && (
+          <div className="ledger-row" style={{ color: 'var(--ink)', fontWeight: 600 }}>
+            <span>Ahorro previsto</span><span>{eur(previsto)}</span>
+          </div>
         )}
         <div className="dashes" />
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <span style={{ fontSize: 12.5, color: 'var(--sub)' }}>
-            {cerrado ? 'Ahorro real' : 'Ahorro estimado'}
-          </span>
-          <span className="mono" style={{ fontSize: 29, fontWeight: 700, color: colorCifra }}>
-            {eur(cifra)}
-          </span>
-        </div>
-        {!cerrado && sobrecoste > 0 && (
+
+        {sinIngresos ? (
+          <button className="aviso" onClick={onIrAAjustes}>
+            Añade tus ingresos para ver tu ahorro previsto <span aria-hidden="true">→</span>
+          </button>
+        ) : (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <span style={{ fontSize: 12.5, color: 'var(--sub)' }}>
+              {cerrado ? 'Ahorro real' : 'Ahorro estimado'}
+            </span>
+            <span className="mono" style={{ fontSize: 29, fontWeight: 700, color: colorCifra }}>
+              {eur(cifra)}
+            </span>
+          </div>
+        )}
+
+        {!cerrado && !sinIngresos && sobrecoste > 0 && (
           <div className="mono" style={{ textAlign: 'right', fontSize: 11, color: 'var(--red)', marginTop: 2 }}>
             −{eur(sobrecoste)} por {catsPasadas.map((c) => c.name).join(', ')} ▲
           </div>

@@ -54,9 +54,15 @@ export function cuentasDelMes({ categories, transactions, mes, mesActual = month
     ? 'var(--red)'
     : (!cerrado && sobrecoste > 0) ? 'var(--amber)' : 'var(--green)'
 
+  // Sin ingresos apuntados, la previsión no significa nada: sería el
+  // presupuesto entero en negativo, que es cierto pero no ayuda a nadie.
+  // Quien lo consume enseña un aviso en vez de la cifra.
+  const sinIngresos = !cerrado && ingresos === 0
+
   return {
     txsMes, ingresos, gastado, presupuesto, previsto, gastoPorCat,
     sobrecoste, catsPasadas, estimado, real, cerrado, cifra, colorCifra,
+    sinIngresos,
   }
 }
 

@@ -187,6 +187,7 @@ El selector de mes es un sello circular girado 9°. Los campos de texto van a 16
 
 ## Hoja de ruta
 
+- [ ] Recuperar la contraseña desde la app (hoy solo se puede reponer por SQL)
 - [ ] Service worker para uso sin conexión
 - [ ] Reordenar categorías (la columna `position` ya existe)
 - [ ] Desarchivar categorías desde Ajustes

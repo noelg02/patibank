@@ -139,6 +139,20 @@ input, select { font-family: var(--fb); }
 .stamp .t1 { font-size: 9px; letter-spacing: 1.5px; font-weight: 700; color: var(--amber); text-transform: uppercase; }
 .stamp .t2 { font-family: var(--fn); font-size: 15px; font-weight: 700; color: var(--amber); }
 
+/* --- aviso accionable (cuando faltan ingresos) --- */
+.aviso {
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--green);
+  line-height: 1.45;
+}
+.aviso:active { opacity: 0.5; }
+
 /* --- barras de presupuesto --- */
 .bar-track { position: relative; height: 7px; background: #dfdaca80; border-radius: 2px; }
 .bar-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }

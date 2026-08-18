@@ -82,7 +82,8 @@ export default function App() {
         </header>
 
         {tab === 'home' && (
-          <Home data={data} mes={mes} setMes={setMes} onEdit={(tx) => setSheet(tx)} />
+          <Home data={data} mes={mes} setMes={setMes} onEdit={(tx) => setSheet(tx)}
+            onIrAAjustes={() => setTab('settings')} />
         )}
         {tab === 'stats' && <Stats data={data} />}
         {tab === 'settings' && (
