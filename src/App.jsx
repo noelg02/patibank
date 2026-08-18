@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { supabase, faltaConfig, ensureRecurring } from './lib/supabase'
+import { supabase, faltaConfig, ensureRecurring, errorMsg } from './lib/supabase'
 import { monthKey, desdeISO } from './lib/fechas'
 import Login from './components/Login'
 import Home from './components/Home'
@@ -14,6 +14,7 @@ export default function App() {
   const [mes, setMes] = useState(monthKey())
   const [sheet, setSheet] = useState(null) // null | 'nuevo' | movimiento a editar
   const [toast, setToast] = useState(null) // { msg, tone }
+  const [errorCarga, setErrorCarga] = useState(null)
 
   // ---- sesión ----
   useEffect(() => {
@@ -32,17 +33,38 @@ export default function App() {
     setSheet(null)
     setTab('home')
     setMes(monthKey())
+    setErrorCarga(null)
   }, [uid])
 
   // ---- datos del usuario ----
   const refresh = useCallback(async () => {
     if (!uid) return
+
+    // Esperar a la sesión antes de consultar. Si no, justo después de entrar
+    // las consultas salen sin el token, PostgREST las toma por anónimas y
+    // devuelve 401: la app se quedaba vacía hasta recargar.
+    const { data: { session: activa } } = await supabase.auth.getSession()
+    if (!activa) return
+
     const [cats, txs, recs, prof] = await Promise.all([
       supabase.from('categories').select('*').eq('archived', false).order('position'),
       supabase.from('transactions').select('*').gte('date', desdeISO()).order('date', { ascending: false }),
       supabase.from('recurring').select('*').order('created_at'),
       supabase.from('profiles').select('*').eq('id', uid).maybeSingle(),
     ])
+    // Un fallo de carga no es "no tienes nada": si se confunden, la app te
+    // enseña una cuenta vacía que no es la tuya.
+    const fallo = cats.error || txs.error || recs.error || prof.error
+    if (fallo) {
+      setErrorCarga(fallo)
+      // Si ya había datos en pantalla se conservan, pero avisando: fallar
+      // en silencio es lo que hace que un problema parezca una app vacía.
+      setToast({ msg: errorMsg(fallo, 'No se han podido cargar tus datos'), tone: 'error' })
+      setTimeout(() => setToast(null), 3200)
+      return
+    }
+    setErrorCarga(null)
+
     const d = {
       categories: cats.data ?? [],
       transactions: txs.data ?? [],
@@ -71,7 +93,11 @@ export default function App() {
   if (faltaConfig) return <FaltanClaves />
   if (session === undefined) return <div className="spin" />
   if (!session) return <Login />
-  if (!data) return <div className="spin" />
+  if (!data) {
+    return errorCarga
+      ? <ErrorDeCarga error={errorCarga} onReintentar={refresh} />
+      : <div className="spin" />
+  }
 
   return (
     <div className="app">
@@ -120,6 +146,22 @@ export default function App() {
         />
       )}
       {toast && <div className={`toast ${toast.tone}`}>{toast.msg}</div>}
+    </div>
+  )
+}
+
+function ErrorDeCarga({ error, onReintentar }) {
+  return (
+    <div className="center-page">
+      <div className="logo">Patibank <span className="mono">€</span></div>
+      <div className="card" style={{ padding: 16 }}>
+        <div className="eyebrow" style={{ marginBottom: 10 }}>No se han podido cargar tus datos</div>
+        <p style={{ fontSize: 13.5, color: 'var(--sub)', lineHeight: 1.6 }}>
+          {errorMsg(error, 'Algo ha fallado al hablar con el servidor.')}
+        </p>
+        <button className="btn-primary" onClick={onReintentar}>Reintentar</button>
+      </div>
+      <button className="btn-ghost" onClick={() => supabase.auth.signOut()}>Cerrar sesión</button>
     </div>
   )
 }

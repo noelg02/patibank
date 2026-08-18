@@ -21,3 +21,8 @@ playwright-report
 
 .DS_Store
 *.log
+
+# Vercel añade este patrón al enlazar el proyecto; la excepción es nuestra,
+# para que el ejemplo de configuración sí se publique.
+.env*
+!.env.example
